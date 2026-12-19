@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PigeonSvg } from "./Creatures.jsx";
+import { WhitePigeon3D } from "./Creatures.jsx";
 import { burstConfetti } from "../effects.js";
 
 const FLIGHT_MS = 4200;
@@ -16,7 +16,7 @@ function MiniGift() {
   );
 }
 
-/** A big pigeon crosses from right to left and drops the mystery gift in the middle. */
+/** The white letter pigeon crosses from right to left and drops the gift box in the middle. */
 export default function GiftDrop({ onOpened }) {
   const bird = useRef(null);
   const carry = useRef(null);
@@ -26,9 +26,9 @@ export default function GiftDrop({ onOpened }) {
   useEffect(() => {
     const holder = bird.current;
     const w = window.innerWidth;
-    const width = holder.offsetWidth || 220;
+    const width = holder.offsetWidth || 300;
     const distance = w + width * 2 + 80;
-    const carryCenter = (carry.current.offsetLeft || 82) + (carry.current.offsetWidth || 58) / 2;
+    const carryCenter = (carry.current.offsetLeft || 119) + (carry.current.offsetWidth || 58) / 2;
     const dropFraction = Math.min(0.9, Math.max(0.1, (w + 40 + carryCenter - w / 2) / distance));
 
     const anim = holder.animate?.(
@@ -88,11 +88,13 @@ export default function GiftDrop({ onOpened }) {
 
   return (
     <>
-      <div ref={bird} className="big-pigeon" aria-hidden="true">
-        <div className="flyer pigeon big">
-          <PigeonSvg body="#e5defa" wing="#ffffff" shade="#a99fd6" />
+      <div className="flight" aria-hidden="true">
+      <div ref={bird} className="big-pigeon">
+        <div className="big-bird">
+          <WhitePigeon3D />
         </div>
         <div ref={carry} className="carry"><MiniGift /></div>
+      </div>
       </div>
       <button
         ref={gift}
@@ -100,7 +102,7 @@ export default function GiftDrop({ onOpened }) {
         className={`gift ${phase}`}
         style={{ visibility: phase === "flying" ? "hidden" : "visible" }}
         onClick={open}
-        aria-label="Open the mystery gift"
+        aria-label="Open the gift"
       >
         <span className="gift-rays" aria-hidden="true" />
         <span className="gift-lid"><span className="bow" /></span>
