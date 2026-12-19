@@ -1,0 +1,14 @@
+{
+  "name": "farasha-database",
+  "private": true,
+  "description": "Prisma schema and migrations for the reply_messages table used by the Spring Boot API.",
+  "scripts": {
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "studio": "prisma studio"
+  },
+  "devDependencies": {
+    "dotenv": "^17.2.3",
+    "prisma": "7.10.1"
+  }
+}
