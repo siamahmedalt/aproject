@@ -1,108 +1,145 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import App from "../App.jsx";
-import RunawayNo from "../components/RunawayNo.jsx";
+import App, { LEAVE_MS } from "../App.jsx";
 import Countdown from "../components/Countdown.jsx";
-import ReplyForm from "../components/ReplyForm.jsx";
+import LetterPage from "../components/LetterPage.jsx";
+import RunawayButton from "../components/RunawayButton.jsx";
 
-describe("question page", () => {
-  it("asks the question with Yes and No", () => {
-    render(<App />);
-    expect(screen.getByLabelText("Do you")).toBeInTheDocument();
-    expect(screen.getByLabelText("miss me?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Yes" })).toBeInTheDocument();
-    expect(screen.getByTestId("no-button")).toBeInTheDocument();
-  });
+const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+// advance in small steps so chained timers (each set after a render) all fire
+const walk = async (ms) => { for (let t = 0; t < ms; t += 100) await tick(100); };
 
-  it("moves the No button away when the pointer reaches it", () => {
-    render(<RunawayNo />);
-    const before = screen.getByTestId("no-button");
-    expect(before).not.toHaveClass("runaway");
-    fireEvent.pointerEnter(before, { clientX: 10, clientY: 10 });
-    const after = screen.getByTestId("no-button");
-    expect(after).toHaveClass("runaway");
-    expect(after.parentElement).toBe(document.body);
-  });
+async function passGreeting() {
+  await walk(5000);
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await tick(LEAVE_MS + 50);
+}
 
-  it("never accepts No, even when clicked", () => {
-    render(<App />);
-    fireEvent.click(screen.getByTestId("no-button"));
-    expect(screen.queryByLabelText("I KNOW!!!")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("miss me?")).toBeInTheDocument();
-  });
-});
-
-describe("yes flow", () => {
+describe("the story", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("shows I KNOW!!! and asks about life after 1.5 seconds", async () => {
+  it("greets Butterfly first and only then continues", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-    expect(screen.getByLabelText("I KNOW!!!")).toBeInTheDocument();
-    expect(screen.getByText("I missed you too!!")).toBeInTheDocument();
-    expect(screen.queryByText("How's your life been lately?")).not.toBeInTheDocument();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
-    expect(screen.getByText("How's your life been lately?")).toBeInTheDocument();
-    for (const label of ["Impressively good", "Extremely good", "Good to go"]) {
-      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    expect(screen.getByText("Butterfly")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await walk(5000);
+    for (const line of ["a.k.a. Tuktuki", "a.k.a. Nam Ji Hyun", "notably regarded as Bou!!"]) {
+      expect(screen.getByText(line)).toBeInTheDocument();
     }
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
   });
 
-  it("ends the countdown and then asks for a reply", async () => {
-    const done = vi.fn();
-    render(<Countdown seconds={180} onDone={done} />);
-    expect(screen.getByRole("timer")).toHaveTextContent("3:00");
-    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
-    expect(screen.getByRole("timer")).toHaveTextContent("2:00");
-    expect(done).not.toHaveBeenCalled();
-    await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
-    expect(done).toHaveBeenCalledTimes(1);
+  it("walks through every page in order", async () => {
+    render(<App />);
+    await passGreeting();
+
+    // Do you miss me? (No runs away, Yes continues)
+    expect(screen.getByText("Do you miss me?")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("miss-no"));
+    expect(screen.getByText("Do you miss me?")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("miss-yes"));
+    await tick(LEAVE_MS + 50);
+
+    // I missed you infinity → next page?
+    expect(screen.getByText("infinity")).toBeInTheDocument();
+    expect(screen.queryByText("Do you want to go to the next page?")).not.toBeInTheDocument();
+    await tick(1600);
+    expect(screen.getByText("Do you want to go to the next page?")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("next-yes"));
+    await tick(LEAVE_MS + 50);
+
+    // Did you forget me already? (Yes runs away, No continues)
+    expect(screen.getByText("Did you forget me already?")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("forget-yes"));
+    expect(screen.getByText("Did you forget me already?")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("forget-no"));
+    await tick(LEAVE_MS + 50);
+
+    // So you love me? → I love you 3000/365/24/7 → pigeon brings the gift
+    expect(screen.getByText("So you love me?")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("love-yes"));
+    expect(screen.getByText("3000/365/24/7")).toBeInTheDocument();
+    await tick(2300);
+    expect(screen.getByLabelText("Open the gift")).toBeInTheDocument(); // hidden until the pigeon drops it
   });
 });
 
-describe("reply form", () => {
-  afterEach(() => vi.restoreAllMocks());
+describe("runaway button", () => {
+  it("jumps away and never presses", () => {
+    render(<RunawayButton label="Yes" testId="r" />);
+    fireEvent.pointerEnter(screen.getByTestId("r"), { clientX: 10, clientY: 10 });
+    const moved = screen.getByTestId("r");
+    expect(moved).toHaveClass("runaway");
+    expect(moved.parentElement).toBe(document.body);
+  });
+});
 
-  it("limits replies to 1,246 characters", () => {
-    render(<ReplyForm />);
-    const box = screen.getByLabelText("Write your reply");
+describe("letter", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  it("counts down one minute", async () => {
+    const done = vi.fn();
+    render(<Countdown seconds={60} onDone={done} />);
+    expect(screen.getByRole("timer")).toHaveTextContent("1:00");
+    await tick(30_000);
+    expect(screen.getByRole("timer")).toHaveTextContent("0:30");
+    await tick(30_000);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("limits the reply to 1,246 characters", () => {
+    render(<LetterPage onDone={() => {}} />);
+    const box = screen.getByLabelText("Write back to me");
     fireEvent.change(box, { target: { value: "a".repeat(1300) } });
     expect(box.value).toHaveLength(1246);
     expect(screen.getByText("1,246 / 1,246")).toBeInTheDocument();
   });
 
-  it("sends the reply to the API", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ id: "1", message: "hi" }), { status: 201 })
-    );
-    render(<ReplyForm />);
-    fireEvent.change(screen.getByLabelText("Write your reply"), { target: { value: "  I missed you  " } });
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /send/i })); });
+  it("sends a reply with the Send button", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 201 }));
+    render(<LetterPage onDone={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Write back to me"), { target: { value: "  I love you too  " } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send" })); });
     expect(fetchMock).toHaveBeenCalledWith("/api/replies", expect.objectContaining({
-      method: "POST",
-      body: JSON.stringify({ message: "I missed you" }),
+      method: "POST", body: JSON.stringify({ message: "I love you too" }),
     }));
-    expect(await screen.findByText("Your message was delivered 💌")).toBeInTheDocument();
+    expect(screen.getByText("Your message was delivered 💌")).toBeInTheDocument();
   });
 
-  it("shows the server error when sending fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ error: "Message cannot be empty" }), { status: 400 })
-    );
-    render(<ReplyForm />);
-    fireEvent.change(screen.getByLabelText("Write your reply"), { target: { value: "x" } });
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /send/i })); });
-    expect(await screen.findByText(/Couldn't send it: Message cannot be empty/)).toBeInTheDocument();
+  it("shows the server error", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ error: "Message cannot be empty" }), { status: 400 }));
+    render(<LetterPage onDone={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Write back to me"), { target: { value: "x" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send" })); });
+    expect(screen.getByText(/Couldn't send it: Message cannot be empty/)).toBeInTheDocument();
   });
 
-  it("does not send an empty reply", async () => {
+  it("sends an unsent draft when the minute is up, then says goodbye", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 201 }));
+    const done = vi.fn();
+    render(<LetterPage onDone={done} />);
+    fireEvent.change(screen.getByLabelText("Write back to me"), { target: { value: "see you soon" } });
+    await tick(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes without sending anything when the box is empty", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
-    render(<ReplyForm />);
-    fireEvent.change(screen.getByLabelText("Write your reply"), { target: { value: "   " } });
-    fireEvent.submit(screen.getByLabelText("Write your reply").closest("form"));
-    expect(await screen.findByText("Please write something first.")).toBeInTheDocument();
+    const done = vi.fn();
+    render(<LetterPage onDone={done} />);
+    await tick(60_000);
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("goodbye", () => {
+  it("shows the goodbye message", async () => {
+    const { default: Goodbye } = await import("../components/Goodbye.jsx");
+    render(<Goodbye />);
+    expect(screen.getByText(/Let's do/)).toHaveTextContent("Let's do porda and get married soon");
   });
 });

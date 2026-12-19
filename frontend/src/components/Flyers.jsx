@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
-import { ButterflySvg, PigeonSvg, BUTTERFLY_COLORS, randomPigeonColors } from "./Creatures.jsx";
+import { ButterflySvg, PigeonSvg, WingedHeartSvg, BUTTERFLY_COLORS, randomPigeonColors, randomHeartColors } from "./Creatures.jsx";
 import { rand, reduceMotion } from "../effects.js";
 
 /**
- * Butterflies and pigeons wandering around the whole screen.
+ * Butterflies, winged hearts and pigeons wandering around the whole screen.
  * Each one drifts with a slowly changing heading and wraps around the edges.
  */
-export default function Flyers({ butterflies = 12, pigeons = 12 }) {
+export default function Flyers({ butterflies = 12, hearts = 12, pigeons = 10 }) {
   const nb = reduceMotion ? Math.min(3, butterflies) : butterflies;
   const np = reduceMotion ? Math.min(3, pigeons) : pigeons;
+  const nh = reduceMotion ? Math.min(3, hearts) : hearts;
 
   const specs = useMemo(() => {
     const list = [];
@@ -16,12 +17,16 @@ export default function Flyers({ butterflies = 12, pigeons = 12 }) {
       list.push({ kind: "butterfly", colors: BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length],
         size: rand(24, 38), speed: rand(0.6, 1.3), flap: rand(0.12, 0.2) });
     }
+    for (let i = 0; i < nh; i++) {
+      list.push({ kind: "heart", colors: randomHeartColors(),
+        size: rand(28, 42), speed: rand(0.5, 1.2), flap: rand(0.12, 0.2) });
+    }
     for (let i = 0; i < np; i++) {
       list.push({ kind: "pigeon", colors: randomPigeonColors(),
         size: rand(30, 52), speed: rand(1.4, 2.6), flap: rand(0.16, 0.26) });
     }
     return list;
-  }, [nb, np]);
+  }, [nb, nh, np]);
 
   const refs = useRef([]);
 
@@ -54,7 +59,7 @@ export default function Flyers({ butterflies = 12, pigeons = 12 }) {
         if (st.y < -pad) st.y = h() + pad;
         if (st.y > h() + pad) st.y = -pad;
 
-        if (s.kind === "butterfly") {
+        if (s.kind !== "pigeon") {
           const bob = Math.sin(now / 180 + st.phase) * 4;
           const deg = (st.angle * 180) / Math.PI + 90;
           el.style.transform = `translate(${st.x}px, ${st.y + bob}px) rotate(${deg}deg)`;
@@ -79,7 +84,9 @@ export default function Flyers({ butterflies = 12, pigeons = 12 }) {
           className={`flyer ${s.kind}`}
           style={{ width: s.size, height: s.size * (s.kind === "pigeon" ? 0.74 : 0.86), "--flap": `${s.flap}s` }}
         >
-          {s.kind === "butterfly" ? <ButterflySvg {...s.colors} /> : <PigeonSvg {...s.colors} />}
+          {s.kind === "butterfly" && <ButterflySvg {...s.colors} />}
+          {s.kind === "heart" && <WingedHeartSvg {...s.colors} />}
+          {s.kind === "pigeon" && <PigeonSvg {...s.colors} />}
         </div>
       ))}
     </div>

@@ -1,37 +1,42 @@
 # Farasha
 
-A small interactive "Do you miss me?" website: a **React** frontend (Vite), a
-**Spring Boot** (Java) API and a **PostgreSQL** database whose schema is managed
-with **Prisma**. The design is a charming pink background with
-butterflies and pigeons and curly italic fonts (Lobster Two italic and Dancing
-Script) with outlined edges.
+A small interactive love-letter website: a **React** frontend (Vite), a
+**Spring Boot** (Java) API and a **Supabase PostgreSQL** database whose schema is
+managed with **Prisma**. Charming pink background, butterflies, random-color
+pigeons and little winged hearts flying on every page, premium serif headings
+(Playfair Display) with clean body text (Poppins).
 
 ## Flow
 
-1. **Do you miss me?** with 3D **Yes** and **No** buttons. **No** jumps somewhere
-   else whenever the cursor (or a finger) gets near it.
-2. **Yes** turns the page pink with yellow, green, brown and blue butterflies and
-   random-color pigeons flying around, and shows
-   **I KNOW!!! I missed you too!!**. After 1.5 s: **How's your life been lately?**
-   with *Impressively good*, *Extremely good* and *Good to go* (confetti on click).
-3. 3 s later a big pigeon flies right to left and drops a mystery gift.
-4. Opening the gift shows the message (up to 1,246 characters) and starts a
-   3-minute countdown, shown as a thin line that shrinks from right to left.
-5. Then **Do you have anything to say?**
-   - **Yes**: a reply box (max 1,246 characters) that is saved through the API.
-   - **No**: plays your custom animation.
+1. **Hi Butterfly**, then *a.k.a. Tuktuki*, *a.k.a. Nam Ji Hyun* and
+   *notably regarded as Bou!!* appear one by one, then **Continue**.
+2. **Do you miss me?** Yes works. No jumps away whenever the cursor or a finger
+   gets near it.
+3. **I missed you infinity ∞**, then after 1.5 s **Do you want to go to the next
+   page?** (Yes works, No jumps away).
+4. **Did you forget me already?** This time Yes jumps away and No works.
+5. **So you love me?** Yes works, No jumps away. Yes shows
+   **I love you 3000/365/24/7** with confetti.
+6. A white, 3D-shaded letter pigeon flies in from the right and drops a gift box.
+7. Opening the gift shows your letter (up to 1,246 characters) for **1 minute**,
+   with a thin line that shrinks from right to left. A "Write back to me" box
+   (max 1,246 characters) saves a reply to the database. Anything typed but not
+   sent is delivered automatically when the minute ends.
+8. The website closes: curtains draw shut and the goodbye message appears,
+   **Let's do porda and get married soon**.
 
 ## Things to customise
 
 | What | Where |
 | --- | --- |
-| Text inside the gift (max 1,246 characters) | `giftMessage` in `frontend/src/config.js` |
-| Countdown length, default 180 s | `countdownSeconds` in `frontend/src/config.js` |
+| Letter text (max 1,246 characters) | `giftMessage` in `frontend/src/config.js` |
+| How long the letter stays open, default 60 s | `letterSeconds` in `frontend/src/config.js` |
+| Greeting lines | `GREETING_LINES` in `frontend/src/components/Greeting.jsx` |
+| Goodbye text | `frontend/src/components/Goodbye.jsx` |
+| Number of butterflies, hearts and pigeons | `<Flyers butterflies={12} hearts={14} pigeons={8} />` in `frontend/src/App.jsx` |
 | API address if the frontend is hosted elsewhere | `VITE_API_BASE_URL` env variable at build time |
-| Your animation for the "No" answer | `frontend/src/components/NoAnimation.jsx` |
-| Number of butterflies and pigeons | `<Flyers butterflies={14} pigeons={14} />` in `frontend/src/App.jsx` |
 
-Tip: add `?countdown=5` to the URL to test the flow with a 5-second countdown.
+Tip: add `?countdown=5` to the address to test the letter with 5 seconds.
 
 ## Project layout
 
@@ -112,17 +117,19 @@ npm install
 npm run build                        # outputs frontend/dist
 
 cd ../backend
-mvn spring-boot:run                  # http://localhost:8080
+mvn spring-boot:run                  # http://localhost:8123
 ```
 
-Open http://localhost:8080, go through the flow and send a reply. It shows up in
+Open http://localhost:8123, go through the flow and send a reply. It shows up in
 Supabase → Table Editor → `reply_messages`.
 
 While working on the frontend, keep the API running and run `npm run dev` in
 `frontend/`, then open http://localhost:5173. Vite reloads on every change and
-forwards `/api` calls to the API on port 8080.
+forwards `/api` calls to the API on port 8123.
 
-Other optional backend settings: `PORT`, `CORS_ORIGINS`, `FRONTEND_DIR`.
+The API runs on port **8123** by default. Set `PORT` in `backend/.env` to change it
+(and `API_PROXY_TARGET`, for example `http://localhost:9000`, when running `npm run dev`).
+Other optional backend settings: `CORS_ORIGINS`, `FRONTEND_DIR`.
 
 ### Troubleshooting
 
@@ -169,7 +176,7 @@ Errors come back as `{"error": "..."}` with status 400 or 401.
 To read the replies, set `ADMIN_TOKEN=some-secret` in `backend/.env`, restart the API and run:
 
 ```sh
-curl -H "X-Admin-Token: some-secret" http://localhost:8080/api/replies
+curl -H "X-Admin-Token: some-secret" http://localhost:8123/api/replies
 ```
 
 ## Tests
