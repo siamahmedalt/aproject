@@ -1,0 +1,19 @@
+// Prisma owns the PostgreSQL schema. The Spring Boot API (Java / JPA)
+// reads and writes the same table and only validates it on startup.
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A reply typed into the "Do you have anything to say?" box.
+model ReplyMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Message body, at most 1,246 characters.
+  message   String   @db.VarChar(1246)
+  /// Browser user agent, kept only to tell replies apart.
+  userAgent String?  @map("user_agent") @db.VarChar(512)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@map("reply_messages")
+}
